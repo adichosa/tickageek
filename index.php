@@ -342,6 +342,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
         }
+        .lucaspms-modal .modal-content { overflow:hidden; border:0; border-radius:1.1rem; box-shadow:0 1.5rem 4rem rgba(9,18,38,.3); }
+        .lucaspms-modal .modal-header { border:0; }
+        .lucaspms-modal .modal-body { padding:0 1.5rem 1.5rem; }
+        .lucaspms-modal-image { width:100%; max-height:240px; object-fit:cover; border-radius:.8rem; }
+        .lucaspms-modal-eyebrow { color:var(--brand); font-size:.75rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+        @media (max-width: 767.98px) { .lucaspms-modal .modal-dialog { margin:1rem; } }
     </style>
 </head>
 <body>
@@ -1067,7 +1073,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 </footer>
 
+<div class="modal fade lucaspms-modal" id="lucaspmsExitModal" tabindex="-1" aria-labelledby="lucaspmsExitTitle" aria-describedby="lucaspmsExitDescription" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header pb-0">
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-6">
+                        <img class="lucaspms-modal-image" src="images/pms-rs-dashboard-optimized.webp" alt="Construction project monitoring dashboard" loading="lazy">
+                    </div>
+                    <div class="col-md-6">
+                        <p class="lucaspms-modal-eyebrow mb-2">Meet LucasPMS</p>
+                        <h2 class="h3 fw-bold" id="lucaspmsExitTitle">Keep your construction projects on track</h2>
+                        <p class="text-secondary" id="lucaspmsExitDescription">Manage projects, purchasing, inventory, and costs together in one cloud-based workspace built for construction teams.</p>
+                        <a class="btn btn-primary-custom" href="https://tickageek.store/pms/plans">Explore LucasPMS <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                        <button type="button" class="btn btn-link text-secondary ms-2" data-bs-dismiss="modal">Stay on this page</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+    const modalElement = document.getElementById('lucaspmsExitModal');
+    const dismissedKey = 'tickageek-lucaspms-exit-modal-dismissed';
+    if (!modalElement || !window.bootstrap || !window.sessionStorage) return;
+
+    let hasShown = false;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    modalElement.addEventListener('hidden.bs.modal', () => {
+        try { sessionStorage.setItem(dismissedKey, '1'); } catch (error) { /* Storage may be disabled. */ }
+    });
+
+    document.addEventListener('mouseout', (event) => {
+        if (hasShown || event.relatedTarget !== null || event.clientY > 0) return;
+        try {
+            if (sessionStorage.getItem(dismissedKey)) return;
+        } catch (error) { /* Continue without persistence when storage is disabled. */ }
+
+        hasShown = true;
+        modal.show();
+    });
+})();
+</script>
 <script type="application/ld+json">
 {
   "@context":"https://schema.org",
