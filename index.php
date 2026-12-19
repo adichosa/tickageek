@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Human verification failed or could not be reached. Please try again.';
         } else {
             $safe_subject = preg_replace('/[\r\n]+/', ' ', $subject);
-            $email_subject = 'Contact Form: ' . $safe_subject;
+            $email_subject = 'Tick@Geek Contact Form: ' . $safe_subject;
             $email_body = "Name: {$name}\nEmail: {$email}\n\nMessage:\n{$message}";
             $headers = "MIME-Version: 1.0\r\n";
             $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
