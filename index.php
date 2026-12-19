@@ -1,6 +1,10 @@
 <?php
 $message_sent = false;
 $error = '';
+$name = '';
+$email = '';
+$subject = '';
+$message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_value = static function (string $key): string {
@@ -19,24 +23,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please shorten your message and try again.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
-    } elseif ($token === '' || !getenv('TURNSTILE_SECRET_KEY')) {
+    } elseif ($token === '' || trim((string) getenv('TURNSTILE_SECRET_KEY')) === '') {
         $error = 'Human verification is unavailable. Please try again later.';
     } else {
         $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => [
-                'secret' => getenv('TURNSTILE_SECRET_KEY'),
-                'response' => $token,
-                'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
-            ],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 10,
-        ]);
-        $response = curl_exec($ch);
-        $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $response = false;
+        $http_status = 0;
+        if ($ch !== false) {
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => [
+                    'secret' => trim((string) getenv('TURNSTILE_SECRET_KEY')),
+                    'response' => $token,
+                    'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
+                ],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 10,
+            ]);
+            $response = curl_exec($ch);
+            $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+        }
         $verification = is_string($response) ? json_decode($response, true) : null;
 
         if ($http_status !== 200 || !is_array($verification) || empty($verification['success'])) {
@@ -52,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (mail('admin@tickageek.store', $email_subject, $email_body, $headers)) {
                 $message_sent = true;
+                $name = $email = $subject = $message = '';
             } else {
                 $error = 'Unable to send your message right now. Please try again later.';
             }
@@ -914,7 +923,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="row g-4">
                 <div class="col-md-12 ">
                     <?php if ($message_sent): ?>
-                        <p class="success" role="status">Your message has been sent successfully.</p>
+                        <p class="success" role="status">Your message was submitted for delivery. We’ll be in touch soon.</p>
                     <?php endif; ?>
 
                     <?php if (!empty($error)): ?>
@@ -924,16 +933,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <form method="post" class="text-left">
 
                         <label for="contact-name" class="form-label d-block text-start">Name</label>
-                        <input id="contact-name" type="text" name="name" class="form-control" maxlength="200" autocomplete="name" required>
+                        <input id="contact-name" type="text" name="name" class="form-control" maxlength="200" autocomplete="name" value="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>" required>
 
                         <label for="contact-email" class="form-label d-block text-start">Email</label>
-                        <input id="contact-email" type="email" name="email" class="form-control" autocomplete="email" required>
+                        <input id="contact-email" type="email" name="email" class="form-control" autocomplete="email" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" required>
 
                         <label for="contact-subject" class="form-label d-block text-start">Subject</label>
-                        <input id="contact-subject" type="text" name="subject" class="form-control" maxlength="200" required>
+                        <input id="contact-subject" type="text" name="subject" class="form-control" maxlength="200" value="<?= htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') ?>" required>
 
                         <label for="contact-message" class="form-label d-block text-start">Message</label>
-                        <textarea id="contact-message" name="message" rows="6" maxlength="10000" class="form-control" required></textarea>
+                        <textarea id="contact-message" name="message" rows="6" maxlength="10000" class="form-control" required><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></textarea>
 
                          <div class="cf-turnstile"
                             data-sitekey="0x4AAAAAAEkV_PRApJX-vhCJ">
