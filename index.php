@@ -6,6 +6,26 @@ $email = '';
 $subject = '';
 $message = '';
 
+$env_file = __DIR__ . '/.env';
+if (is_readable($env_file)) {
+    $env_values = parse_ini_file($env_file, false, INI_SCANNER_RAW);
+    if (is_array($env_values)) {
+        foreach (['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'] as $env_key) {
+            $current_value = getenv($env_key);
+            if (($current_value === false || trim($current_value) === '') && isset($env_values[$env_key]) && is_string($env_values[$env_key])) {
+                $env_value = trim($env_values[$env_key]);
+                if ($env_value !== '') {
+                    putenv($env_key . '=' . $env_value);
+                    $_ENV[$env_key] = $env_value;
+                    $_SERVER[$env_key] = $env_value;
+                }
+            }
+        }
+    }
+}
+$turnstile_site_key = (string) (getenv('TURNSTILE_SITE_KEY') ?: '');
+$turnstile_secret_key = (string) (getenv('TURNSTILE_SECRET_KEY') ?: '');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_value = static function (string $key): string {
         $value = $_POST[$key] ?? '';
@@ -23,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please shorten your message and try again.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
-    } elseif ($token === '' || trim((string) getenv('TURNSTILE_SECRET_KEY')) === '') {
+    } elseif ($token === '' || $turnstile_site_key === '' || $turnstile_secret_key === '') {
         $error = 'Human verification is unavailable. Please try again later.';
     } else {
         $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
@@ -33,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             curl_setopt_array($ch, [
                 CURLOPT_POST => true,
                 CURLOPT_POSTFIELDS => [
-                    'secret' => trim((string) getenv('TURNSTILE_SECRET_KEY')),
+                    'secret' => $turnstile_secret_key,
                     'response' => $token,
                     'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
                 ],
@@ -945,7 +965,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <textarea id="contact-message" name="message" rows="6" maxlength="10000" class="form-control" required><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></textarea>
 
                          <div class="cf-turnstile"
-                            data-sitekey="0x4AAAAAAEkV_PRApJX-vhCJ">
+                            data-sitekey="<?= htmlspecialchars($turnstile_site_key, ENT_QUOTES, 'UTF-8') ?>">
                         </div>
 
                         <button type="submit" class="btn btn-primary">Send Message</button>
